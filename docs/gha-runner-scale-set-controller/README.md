@@ -47,6 +47,33 @@ Each concurrent service call leases a separate SDK client, so slow authenticatio
 
 Ordinary reconciliation failures, including service-call timeouts, use exponential error backoff capped at 30 seconds. This applies to both workqueue rate-limiter settings and does not shorten server-provided `Retry-After` delays.
 
+### Listener pod stuck in Terminating on an unreachable node
+
+When the node that runs a listener pod becomes unreachable, Kubernetes marks the pod for deletion, but the pod stays in `Terminating` until the kubelet on that node confirms that the container stopped. The listener pod has a fixed name, so the controller cannot create a new listener while the old pod object exists, and the scale set takes no new jobs. Kubernetes does the same for [StatefulSet pods on unreachable nodes](https://kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/), so that two copies never run at once.
+
+To recover, first confirm that the node is really down, then remove the old pod object in one of two ways:
+
+- Force delete the listener pod:
+
+  ```bash
+  kubectl get pods -n <controller-namespace> -l app.kubernetes.io/component=runner-scale-set-listener
+  kubectl delete pod <listener-pod> -n <controller-namespace> --force --grace-period=0
+  ```
+
+- Or add the [`node.kubernetes.io/out-of-service` taint](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown) to the node, so that Kubernetes deletes the pods on it:
+
+  ```bash
+  kubectl taint nodes <node> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
+  ```
+
+  Remove the taint after the node is back:
+
+  ```bash
+  kubectl taint nodes <node> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute-
+  ```
+
+The controller creates a new listener as soon as the old pod object is gone. If the old listener process is still running, for example because only the kubelet stopped, it keeps its message session, and the new listener fails to create one until the old process exits.
+
 ## Changelog
 
 ### 0.15.1
