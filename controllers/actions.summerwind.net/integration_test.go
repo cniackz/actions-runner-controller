@@ -13,6 +13,7 @@ import (
 	"github.com/actions/actions-runner-controller/github/fake"
 
 	corev1 "k8s.io/api/core/v1"
+	eventsv1 "k8s.io/api/events/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -241,6 +242,16 @@ var _ = Context("INTEGRATION: Inside of a new namespace", func() {
 				ExpectRunnerSetsCountEventuallyEquals(ctx, ns.Name, 1)
 				ExpectRunnerSetsManagedReplicasCountEventuallyEquals(ctx, ns.Name, 1)
 				env.ExpectRegisteredNumberCountEventuallyEquals(1, "count of fake list runners")
+
+				// events.k8s.io/v1 rejects an event without an action, so it is only stored with one.
+				Eventually(func() ([]eventsv1.Event, error) {
+					var events eventsv1.EventList
+					err := k8sClient.List(ctx, &events, client.InNamespace(ns.Name))
+					return events.Items, err
+				}, time.Second*10, time.Millisecond*500).Should(ContainElement(SatisfyAll(
+					HaveField("Reason", "PodCreated"),
+					HaveField("Action", Not(BeEmpty())),
+				)), "stored PodCreated event")
 			}
 
 			// Scale-up to 1 replica via ScaleUpTriggers.GitHubEvent.WorkflowJob based scaling
