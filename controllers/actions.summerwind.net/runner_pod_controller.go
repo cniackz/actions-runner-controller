@@ -54,6 +54,7 @@ type RunnerPodReconciler struct {
 // +kubebuilder:rbac:groups=core,resources=pods,verbs=get;list;watch;update;patch;delete
 // +kubebuilder:rbac:groups=core,resources=secrets,verbs=get;list;watch
 // +kubebuilder:rbac:groups=core,resources=events,verbs=create;patch
+// +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 
 func (r *RunnerPodReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := r.Log.WithValues("runnerpod", req.NamespacedName)
@@ -221,7 +222,7 @@ func (r *RunnerPodReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 				nil,
 				corev1.EventTypeNormal,
 				"PodDeleted",
-				"",
+				"DeletePod",
 				fmt.Sprintf("Forcefully deleted pod '%s'", runnerPod.Name),
 			)
 			log.Info("Forcefully deleted runner pod", "repository", repo)

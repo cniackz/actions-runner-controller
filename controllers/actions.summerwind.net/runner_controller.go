@@ -96,6 +96,7 @@ type RunnerPodDefaults struct {
 // +kubebuilder:rbac:groups=core,resources=secrets,verbs=get;list;watch;delete
 // +kubebuilder:rbac:groups=core,resources=pods/finalizers,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=core,resources=events,verbs=create;patch
+// +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 // +kubebuilder:rbac:groups=core,resources=serviceaccounts,verbs=create;delete;get
 // +kubebuilder:rbac:groups=rbac.authorization.k8s.io,resources=roles,verbs=create;delete;get
 // +kubebuilder:rbac:groups=rbac.authorization.k8s.io,resources=rolebindings,verbs=create;delete;get
@@ -413,7 +414,7 @@ func (r *RunnerReconciler) processRunnerCreation(ctx context.Context, runner v1a
 		nil,
 		corev1.EventTypeNormal,
 		"PodCreated",
-		"",
+		"CreatePod",
 		fmt.Sprintf("Created pod '%s'", newPod.Name),
 	)
 	log.Info("Created runner pod", "repository", runner.Spec.Repository)
@@ -435,7 +436,7 @@ func (r *RunnerReconciler) createObject(ctx context.Context, obj client.Object, 
 				nil,
 				corev1.EventTypeNormal,
 				fmt.Sprintf("%sReused", kind),
-				"",
+				fmt.Sprintf("Reuse%s", kind),
 				fmt.Sprintf("Reused %s '%s'", kind, meta.Name),
 			)
 			return nil
@@ -449,7 +450,7 @@ func (r *RunnerReconciler) createObject(ctx context.Context, obj client.Object, 
 		nil,
 		corev1.EventTypeNormal,
 		fmt.Sprintf("%sCreated", kind),
-		"",
+		fmt.Sprintf("Create%s", kind),
 		fmt.Sprintf("Created %s '%s'", kind, meta.Name),
 	)
 	log.Info(fmt.Sprintf("Created %s", kind), "name", meta.Name)
@@ -479,7 +480,7 @@ func (r *RunnerReconciler) updateRegistrationToken(ctx context.Context, runner v
 			nil,
 			corev1.EventTypeWarning,
 			"FailedUpdateRegistrationToken",
-			"",
+			"UpdateRegistrationToken",
 			"Updating registration token failed",
 		)
 		log.Error(err, "Failed to get new registration token")
@@ -505,7 +506,7 @@ func (r *RunnerReconciler) updateRegistrationToken(ctx context.Context, runner v
 		nil,
 		corev1.EventTypeNormal,
 		"RegistrationTokenUpdated",
-		"",
+		"UpdateRegistrationToken",
 		"Successfully update registration token",
 	)
 	log.Info("Updated registration token", "repository", runner.Spec.Repository)

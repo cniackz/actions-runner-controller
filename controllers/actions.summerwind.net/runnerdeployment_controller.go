@@ -64,6 +64,7 @@ type RunnerDeploymentReconciler struct {
 // +kubebuilder:rbac:groups=actions.summerwind.dev,resources=runnerreplicasets,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=actions.summerwind.dev,resources=runnerreplicasets/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=core,resources=events,verbs=create;patch
+// +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 
 func (r *RunnerDeploymentReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := r.Log.WithValues("runnerdeployment", req.NamespacedName)
@@ -104,7 +105,7 @@ func (r *RunnerDeploymentReconciler) Reconcile(ctx context.Context, req ctrl.Req
 
 	desiredRS, err := r.newRunnerReplicaSet(rd)
 	if err != nil {
-		r.Recorder.Eventf(&rd, nil, corev1.EventTypeNormal, "RunnerAutoscalingFailure", "", err.Error())
+		r.Recorder.Eventf(&rd, nil, corev1.EventTypeNormal, "RunnerAutoscalingFailure", "Autoscale", err.Error())
 
 		log.Error(err, "Could not create runnerreplicaset")
 
@@ -279,7 +280,7 @@ func (r *RunnerDeploymentReconciler) Reconcile(ctx context.Context, req ctrl.Req
 				&rs,
 				corev1.EventTypeNormal,
 				"RunnerReplicaSetDeleted",
-				"",
+				"DeleteRunnerReplicaSet",
 				fmt.Sprintf("Deleted runnerreplicaset '%s'", rs.Name),
 			)
 
